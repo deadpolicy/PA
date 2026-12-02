@@ -95,7 +95,7 @@
       pointer-events: none !important;
     }
 
-    /* Floating Exit Fullscreen Button (Visible only in Fullscreen) */
+    /* Floating Exit Fullscreen Button (TV Fullscreen) */
     #exit-fs-btn {
       display: none;
       position: fixed;
@@ -336,6 +336,10 @@
     }
 
     @media (max-width: 600px) {
+      .navbar { padding: 0 16px; }
+      .brand { font-size: 1.25rem; }
+      .player-actions { width: 100%; }
+      .btn-fs, .btn-next { flex: 1; justify-content: center; padding: 12px 14px; }
       .ep-row { padding: 12px 14px; gap: 12px; }
       .ep-number { font-size: 1.1rem; min-width: 24px; }
       .ep-play-icon { width: 34px; height: 34px; }
@@ -399,6 +403,10 @@
     let allEpisodes = [];
     let hudTimer = null;
 
+    // Detect Android WebView (Google TV app) vs standard PC/Mobile browsers
+    const isAndroidWebView = /\bwv\b/.test(navigator.userAgent) ||
+      (/Android/.test(navigator.userAgent) && /Version\/[\d.]+/.test(navigator.userAgent));
+
     function formatTime(sec) {
       if (!isFinite(sec)) return "0:00";
       const m = Math.floor(sec / 60);
@@ -436,19 +444,37 @@
       if (exitBtn) exitBtn.classList.remove("visible");
     }
 
-    function enterTvFullscreen() {
+    function activateCssFullscreen() {
       const video = document.getElementById("video-player");
       const exitBtn = document.getElementById("exit-fs-btn");
       if (!video || video.classList.contains("tv-fullscreen")) return;
 
-      // Push a dummy history state so Google TV's Back button triggers popstate instead of leaving watch.html
       history.pushState({ tvFullscreen: true }, "");
-
       video.removeAttribute("controls");
       video.classList.add("tv-fullscreen");
       if (exitBtn) exitBtn.classList.add("active");
       video.focus();
       showHud("Select: Pause/Play • Left/Right: ±15s • Back or Up/Down: Exit", false);
+    }
+
+    function enterTvFullscreen() {
+      const video = document.getElementById("video-player");
+      if (!video) return;
+
+      // On PC and Mobile browsers, use true native browser fullscreen first
+      if (!isAndroidWebView) {
+        if (video.requestFullscreen) {
+          video.requestFullscreen().catch(activateCssFullscreen);
+          return;
+        } else if (video.webkitEnterFullscreen) {
+          // iPhone Safari native fullscreen video player
+          video.webkitEnterFullscreen();
+          return;
+        }
+      }
+
+      // On Google TV WebView (or if native fullscreen isn't supported), use CSS fullscreen + HUD
+      activateCssFullscreen();
     }
 
     function exitTvFullscreen(fromPopState) {
@@ -465,7 +491,6 @@
       }
       hideHud();
 
-      // Clean up the dummy history state if exited via button or Up/Down key
       if (!fromPopState && history.state && history.state.tvFullscreen) {
         history.back();
       }
@@ -473,7 +498,6 @@
       if (fsBtn) fsBtn.focus();
     }
 
-    // Intercept Google TV hardware Back button (webView.goBack()) while in fullscreen
     window.addEventListener("popstate", function () {
       const video = document.getElementById("video-player");
       if (video && video.classList.contains("tv-fullscreen")) {
@@ -497,7 +521,6 @@
           showHud("Press Select to Exit Fullscreen", false);
         }
       } else if (e.key === "Enter" || e.key === " ") {
-        // If Exit Fullscreen button is focused, let it click naturally
         if (document.activeElement === exitBtn) return;
 
         e.preventDefault();
@@ -566,11 +589,9 @@
         const video = document.getElementById("video-player");
         video.src = cur.stream_url;
 
-        // Auto-focus Fullscreen button on TV so pressing Select immediately fills the screen
         const fsBtn = document.getElementById("fs-btn");
         if (fsBtn) fsBtn.focus();
 
-        // Find the next episode in sequence for the Next Episode button & auto-advance
         const currentIndex = allEpisodes.findIndex(function (ep) {
           return ep.season_num === cur.season_num && ep.episode_num === cur.episode_num;
         });
@@ -587,7 +608,6 @@
           });
         }
 
-        // Populate season dropdown
         const seasons = Array.from(new Set(allEpisodes.map(function (ep) { return ep.season_num; })));
         const seasonSelect = document.getElementById("season-select");
         seasonSelect.innerHTML = seasons.map(function (s) {
