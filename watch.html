@@ -87,13 +87,42 @@
       object-fit: contain;
       cursor: none;
     }
-    /* Hide WebKit/Android WebView native center overlay button if present */
     video.tv-fullscreen::-webkit-media-controls,
     video.tv-fullscreen::-webkit-media-controls-enclosure,
     video.tv-fullscreen::-webkit-media-controls-overlay-play-button {
       display: none !important;
       opacity: 0 !important;
       pointer-events: none !important;
+    }
+
+    /* Floating Exit Fullscreen Button (Visible only in Fullscreen) */
+    #exit-fs-btn {
+      display: none;
+      position: fixed;
+      top: 24px;
+      right: 28px;
+      z-index: 10001;
+      background: rgba(20, 20, 20, 0.85);
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.15s ease;
+    }
+    #exit-fs-btn.active {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #exit-fs-btn.visible,
+    #exit-fs-btn:focus {
+      opacity: 1;
+      outline: 3px solid #ffffff;
+      transform: scale(1.04);
     }
 
     /* Clean Auto-Hiding TV Fullscreen HUD */
@@ -328,6 +357,7 @@
     </div>
   </section>
 
+  <button type="button" id="exit-fs-btn" onclick="exitTvFullscreen()">&#x2715; Exit Fullscreen</button>
   <div id="tv-hud"></div>
 
   <main class="details-container">
@@ -342,7 +372,7 @@
         </div>
       </div>
       <div class="player-actions">
-        <button type="button" id="fs-btn" class="btn-fs" onclick="toggleTvFullscreen()">
+        <button type="button" id="fs-btn" class="btn-fs" onclick="enterTvFullscreen()">
           &#x26F6; Fullscreen
         </button>
         <a href="#" id="next-ep-btn" class="btn-next disabled">
@@ -378,56 +408,98 @@
 
     function showHud(text, persist) {
       const hud = document.getElementById("tv-hud");
+      const exitBtn = document.getElementById("exit-fs-btn");
       if (!hud) return;
+
       hud.textContent = text;
       hud.classList.add("visible");
+      if (exitBtn && exitBtn.classList.contains("active")) {
+        exitBtn.classList.add("visible");
+      }
+
       clearTimeout(hudTimer);
       if (!persist) {
         hudTimer = setTimeout(function () {
           hud.classList.remove("visible");
-        }, 2000);
+          if (exitBtn && document.activeElement !== exitBtn) {
+            exitBtn.classList.remove("visible");
+          }
+        }, 2500);
       }
     }
 
     function hideHud() {
       const hud = document.getElementById("tv-hud");
-      if (!hud) return;
+      const exitBtn = document.getElementById("exit-fs-btn");
       clearTimeout(hudTimer);
-      hud.classList.remove("visible");
+      if (hud) hud.classList.remove("visible");
+      if (exitBtn) exitBtn.classList.remove("visible");
     }
 
-    function toggleTvFullscreen() {
+    function enterTvFullscreen() {
+      const video = document.getElementById("video-player");
+      const exitBtn = document.getElementById("exit-fs-btn");
+      if (!video || video.classList.contains("tv-fullscreen")) return;
+
+      // Push a dummy history state so Google TV's Back button triggers popstate instead of leaving watch.html
+      history.pushState({ tvFullscreen: true }, "");
+
+      video.removeAttribute("controls");
+      video.classList.add("tv-fullscreen");
+      if (exitBtn) exitBtn.classList.add("active");
+      video.focus();
+      showHud("Select: Pause/Play • Left/Right: ±15s • Back or Up/Down: Exit", false);
+    }
+
+    function exitTvFullscreen(fromPopState) {
       const video = document.getElementById("video-player");
       const fsBtn = document.getElementById("fs-btn");
-      if (!video) return;
+      const exitBtn = document.getElementById("exit-fs-btn");
+      if (!video || !video.classList.contains("tv-fullscreen")) return;
 
-      const entering = !video.classList.contains("tv-fullscreen");
-      if (entering) {
-        // Strip native browser controls so Android WebView doesn't freeze a pause icon in the center
-        video.removeAttribute("controls");
-        video.classList.add("tv-fullscreen");
-        video.focus();
-        showHud("Fullscreen • Select: Pause/Play • Left/Right: ±15s • Back: Exit", false);
-      } else {
-        video.classList.remove("tv-fullscreen");
-        video.setAttribute("controls", "");
-        hideHud();
-        if (fsBtn) fsBtn.focus();
+      video.classList.remove("tv-fullscreen");
+      video.setAttribute("controls", "");
+      if (exitBtn) {
+        exitBtn.classList.remove("active");
+        exitBtn.classList.remove("visible");
       }
+      hideHud();
+
+      // Clean up the dummy history state if exited via button or Up/Down key
+      if (!fromPopState && history.state && history.state.tvFullscreen) {
+        history.back();
+      }
+
+      if (fsBtn) fsBtn.focus();
     }
+
+    // Intercept Google TV hardware Back button (webView.goBack()) while in fullscreen
+    window.addEventListener("popstate", function () {
+      const video = document.getElementById("video-player");
+      if (video && video.classList.contains("tv-fullscreen")) {
+        exitTvFullscreen(true);
+      }
+    });
 
     document.addEventListener("keydown", function (e) {
       const video = document.getElementById("video-player");
-      const fsBtn = document.getElementById("fs-btn");
+      const exitBtn = document.getElementById("exit-fs-btn");
       if (!video || !video.classList.contains("tv-fullscreen")) return;
 
       if (e.key === "Escape" || e.key === "Backspace" || e.key === "Back") {
         e.preventDefault();
-        video.classList.remove("tv-fullscreen");
-        video.setAttribute("controls", "");
-        hideHud();
-        if (fsBtn) fsBtn.focus();
+        exitTvFullscreen(false);
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        if (exitBtn) {
+          exitBtn.classList.add("visible");
+          exitBtn.focus();
+          showHud("Press Select to Exit Fullscreen", false);
+        }
       } else if (e.key === "Enter" || e.key === " ") {
+        // If Exit Fullscreen button is focused, let it click naturally
+        if (document.activeElement === exitBtn) return;
+
         e.preventDefault();
         if (video.paused) {
           video.play();
@@ -438,10 +510,12 @@
         }
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
+        video.focus();
         video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 15);
         showHud("⏩ +15s (" + formatTime(video.currentTime) + " / " + formatTime(video.duration) + ")", video.paused);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
+        video.focus();
         video.currentTime = Math.max(0, video.currentTime - 15);
         showHud("⏪ -15s (" + formatTime(video.currentTime) + " / " + formatTime(video.duration) + ")", video.paused);
       }
