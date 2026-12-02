@@ -3,62 +3,151 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Media Library</title>
+  <title>Stream</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f0f0f; color: #fff; margin: 0; padding: 32px 20px; }
-    .container { max-width: 1000px; margin: 0 auto; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-    .back-link { color: #888; text-decoration: none; font-size: 0.9rem; }
-    .back-link:hover { color: #fff; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
-    .show-card {
-      display: block;
-      background: #1a1a1a;
-      border: 1px solid #2a2a2a;
-      border-radius: 10px;
-      padding: 20px;
-      color: #fff;
+    :root {
+      --bg-dark: #141414;
+      --bg-card: #1f1f1f;
+      --netflix-red: #e50914;
+      --netflix-red-hover: #f40612;
+      --text-main: #ffffff;
+      --text-muted: #a3a3a3;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Sticky Top Navbar */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      padding: 0 4%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 10%, rgba(0, 0, 0, 0));
+      transition: background-color 0.3s ease;
+      z-index: 100;
+    }
+
+    .navbar.scrolled {
+      background-color: #141414;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .brand {
+      color: var(--netflix-red);
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
       text-decoration: none;
-      transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-    .show-card:hover { transform: translateY(-3px); border-color: #e50914; }
-    .show-title { font-size: 1.25rem; font-weight: 700; margin: 0 0 8px 0; }
-    .show-meta { color: #aaa; font-size: 0.9rem; margin: 0; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="top-bar">
-      <h1 style="margin:0;">Shows</h1>
-      <a href="/index.html" class="back-link">Exit</a>
-    </div>
-    <div id="show-grid" class="grid">Loading library...</div>
-  </div>
-
-  <script>
-    async function loadShows() {
-      const grid = document.getElementById("show-grid");
-      try {
-        const res = await fetch("/api/shows");
-        const data = await res.json();
-
-        if (!res.ok || !data.shows || data.shows.length === 0) {
-          grid.textContent = "No shows found in database.";
-          return;
-        }
-
-        grid.innerHTML = data.shows.map(show => `
-          <a class="show-card" href="/watch.html?show=${encodeURIComponent(show.show_slug)}&s=${show.first_season}&e=${show.first_episode}">
-            <div class="show-title">${show.show_title}</div>
-            <p class="show-meta">${show.episode_count} Episode${show.episode_count === 1 ? "" : "s"}</p>
-          </a>
-        `).join("");
-      } catch (err) {
-        grid.textContent = "Failed to load shows.";
-      }
+      text-transform: uppercase;
     }
 
-    loadShows();
-  </script>
-</body>
-</html>
+    .nav-links a {
+      color: #e5e5e5;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover, .nav-links a.active {
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .search-box {
+      background: rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      width: 190px;
+      transition: width 0.25s ease, border-color 0.2s;
+    }
+
+    .search-box:focus {
+      outline: none;
+      width: 240px;
+      border-color: #fff;
+    }
+
+    .exit-btn {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 14px;
+      border-radius: 4px;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+
+    .exit-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Featured Hero Banner */
+    .hero {
+      position: relative;
+      height: 62vh;
+      min-height: 400px;
+      max-height: 560px;
+      padding: 0 4%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 75% 35%, rgba(229, 9, 20, 0.28), transparent 55%),
+        linear-gradient(120deg, #1b1b1b 0%, #0d0d0d 65%, #1a0809 100%);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 140px;
+      background: linear-gradient(to top, var(--bg-dark), transparent);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 560px;
+      margin-top: 40px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem
