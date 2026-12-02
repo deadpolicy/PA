@@ -2,12 +2,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // 1. Return all distinct shows in D1 for browse.html
+    // 1. Return all distinct shows + poster_url for browse.html
     if (url.pathname === "/api/shows") {
       const { results: shows } = await env.DB.prepare(
         `SELECT 
            show_slug, 
            show_title, 
+           MAX(poster_url) AS poster_url,
            COUNT(*) AS episode_count,
            MIN(season_num) AS first_season,
            MIN(episode_num) AS first_episode
