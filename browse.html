@@ -5,27 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stream</title>
   <style>
-    :root {
-      --bg-dark: #141414;
-      --bg-card: #1f1f1f;
-      --netflix-red: #e50914;
-      --netflix-red-hover: #f40612;
-      --text-main: #ffffff;
-      --text-muted: #a3a3a3;
-    }
-
     * { box-sizing: border-box; }
-
     body {
       font-family: 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
+      background-color: #141414;
+      color: #ffffff;
       margin: 0;
       padding: 0;
       overflow-x: hidden;
     }
-
-    /* Sticky Top Navbar */
     .navbar {
       position: fixed;
       top: 0;
@@ -36,50 +24,23 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 10%, rgba(0, 0, 0, 0));
-      transition: background-color 0.3s ease;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.9) 10%, rgba(0, 0, 0, 0));
       z-index: 100;
     }
-
     .navbar.scrolled {
       background-color: #141414;
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
     }
-
-    .nav-left {
-      display: flex;
-      align-items: center;
-      gap: 28px;
-    }
-
+    .nav-left { display: flex; align-items: center; gap: 28px; }
     .brand {
-      color: var(--netflix-red);
+      color: #e50914;
       font-size: 1.75rem;
       font-weight: 900;
       letter-spacing: 1.5px;
       text-decoration: none;
-      text-transform: uppercase;
     }
-
-    .nav-links a {
-      color: #e5e5e5;
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 500;
-      transition: color 0.2s;
-    }
-
-    .nav-links a:hover, .nav-links a.active {
-      color: #fff;
-      font-weight: 700;
-    }
-
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
+    .nav-links a { color: #fff; text-decoration: none; font-size: 0.9rem; font-weight: 700; }
+    .nav-right { display: flex; align-items: center; gap: 14px; }
     .search-box {
       background: rgba(0, 0, 0, 0.75);
       border: 1px solid rgba(255, 255, 255, 0.35);
@@ -88,66 +49,244 @@
       border-radius: 4px;
       font-size: 0.85rem;
       width: 190px;
-      transition: width 0.25s ease, border-color 0.2s;
     }
-
-    .search-box:focus {
-      outline: none;
-      width: 240px;
-      border-color: #fff;
-    }
-
+    .search-box:focus { outline: none; border-color: #fff; }
     .exit-btn {
       color: #fff;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
       padding: 6px 14px;
       border-radius: 4px;
       text-decoration: none;
       font-size: 0.85rem;
       font-weight: 600;
-      transition: background 0.2s;
     }
-
-    .exit-btn:hover {
-      background: rgba(255, 255, 255, 0.25);
-    }
-
-    /* Featured Hero Banner */
     .hero {
       position: relative;
-      height: 62vh;
-      min-height: 400px;
-      max-height: 560px;
+      height: 58vh;
+      min-height: 380px;
+      max-height: 520px;
       padding: 0 4%;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      background:
-        radial-gradient(circle at 75% 35%, rgba(229, 9, 20, 0.28), transparent 55%),
-        linear-gradient(120deg, #1b1b1b 0%, #0d0d0d 65%, #1a0809 100%);
+      background: radial-gradient(circle at 75% 35%, rgba(229, 9, 20, 0.32), transparent 55%),
+                  linear-gradient(120deg, #1b1b1b 0%, #0d0d0d 65%, #1a0809 100%);
     }
-
     .hero::after {
       content: "";
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
-      height: 140px;
-      background: linear-gradient(to top, var(--bg-dark), transparent);
+      height: 130px;
+      background: linear-gradient(to top, #141414, transparent);
       pointer-events: none;
     }
-
-    .hero-content {
-      position: relative;
-      z-index: 2;
-      max-width: 560px;
-      margin-top: 40px;
-    }
-
-    .hero-badge {
+    .hero-content { position: relative; z-index: 2; max-width: 560px; margin-top: 35px; }
+    .hero-badge { font-size: 0.75rem; font-weight: 800; letter-spacing: 2px; color: #d4d4d4; margin-bottom: 8px; }
+    .hero-badge span { color: #e50914; font-size: 1rem; }
+    .hero-title { font-size: clamp(2rem, 4.5vw, 3.4rem); font-weight: 800; margin: 0 0 12px 0; line-height: 1.08; }
+    .hero-meta { display: flex; align-items: center; gap: 12px; font-size: 0.95rem; color: #46d369; font-weight: 700; margin-bottom: 20px; }
+    .ep-count { color: #a3a3a3; font-weight: 500; }
+    .hd-tag { border: 1px solid rgba(255, 255, 255, 0.4); color: #e5e5e5; font-size: 0.7rem; padding: 1px 5px; border-radius: 3px; }
+    .btn-play {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.75rem
+      gap: 10px;
+      background: #ffffff;
+      color: #000000;
+      padding: 11px 26px;
+      border-radius: 4px;
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .btn-play:hover { background: rgba(255, 255, 255, 0.85); }
+    .catalog { position: relative; z-index: 5; padding: 0 4% 60px 4%; margin-top: -30px; }
+    .row-title { font-size: 1.3rem; font-weight: 700; color: #e5e5e5; margin: 0 0 16px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+    .show-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: #1f1f1f;
+      border-radius: 6px;
+      overflow: hidden;
+      text-decoration: none;
+      color: #fff;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .show-card:hover { transform: scale(1.05); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.85); z-index: 10; }
+    .card-thumb {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: flex-end;
+      padding: 14px;
+    }
+    .card-thumb::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(20, 20, 20, 0.95) 5%, rgba(0, 0, 0, 0.15) 60%, transparent 100%);
+    }
+    .card-thumb-title { position: relative; z-index: 2; font-size: 1.25rem; font-weight: 800; }
+    .play-circle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(20, 20, 20, 0.78);
+      border: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      z-index: 3;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .show-card:hover .play-circle { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .card-info { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; background: #181818; }
+    .card-meta { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+    .match-badge { color: #46d369; font-weight: 700; }
+    .ep-pill { color: #a3a3a3; }
+    .quality-pill { border: 1px solid #555; color: #bbb; font-size: 0.68rem; padding: 1px 5px; border-radius: 2px; }
+    .status-msg { color: #a3a3a3; font-size: 1rem; padding: 20px 0; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-left">
+      <a href="/browse.html" class="brand">STREAM</a>
+      <div class="nav-links"><a href="/browse.html">TV Shows</a></div>
+    </div>
+    <div class="nav-right">
+      <input type="text" id="search-input" class="search-box" placeholder="Titles..." />
+      <a href="/index.html" class="exit-btn">Exit</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-content">
+      <div class="hero-badge"><span>S</span> SERIES</div>
+      <h1 class="hero-title" id="hero-title">Loading...</h1>
+      <div class="hero-meta" id="hero-meta" style="display: none;">
+        <span>Available Now</span>
+        <span class="ep-count" id="hero-episodes"></span>
+        <span class="hd-tag">HD</span>
+      </div>
+      <div id="hero-actions" style="display: none;">
+        <a href="#" id="hero-play-btn" class="btn-play">Play</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="catalog">
+    <h2 class="row-title">My Library</h2>
+    <div id="show-grid" class="grid">
+      <div class="status-msg">Loading library...</div>
+    </div>
+  </main>
+
+  <script>
+    let allShows = [];
+
+    function getCardGradient(slug) {
+      const palettes = [
+        "linear-gradient(135deg, #8e0e00 0%, #1f1c18 100%)",
+        "linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)",
+        "linear-gradient(135deg, #1d2b64 0%, #4b1248 100%)",
+        "linear-gradient(135deg, #134e5e 0%, #2b5876 100%)",
+        "linear-gradient(135deg, #3a1c71 0%, #7b2cbf 100%)"
+      ];
+      let hash = 0;
+      for (let i = 0; i < slug.length; i++) {
+        hash = slug.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return palettes[Math.abs(hash) % palettes.length];
+    }
+
+    function renderGrid(shows) {
+      const grid = document.getElementById("show-grid");
+      if (!shows || shows.length === 0) {
+        grid.innerHTML = "<div class=\"status-msg\">No matching shows found.</div>";
+        return;
+      }
+
+      grid.innerHTML = shows.map(function (show) {
+        const watchUrl = "/watch.html?show=" + encodeURIComponent(show.show_slug) + "&s=" + show.first_season + "&e=" + show.first_episode;
+        const gradient = getCardGradient(show.show_slug);
+        const epLabel = show.episode_count + " Episode" + (show.episode_count === 1 ? "" : "s");
+
+        return "<a class=\"show-card\" href=\"" + watchUrl + "\">" +
+          "<div class=\"card-thumb\" style=\"background: " + gradient + ";\">" +
+            "<div class=\"play-circle\">" +
+              "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"#fff\"><path d=\"M8 5v14l11-7z\"/></svg>" +
+            "</div>" +
+            "<div class=\"card-thumb-title\">" + show.show_title + "</div>" +
+          "</div>" +
+          "<div class=\"card-info\">" +
+            "<div class=\"card-meta\">" +
+              "<span class=\"match-badge\">Stream</span>" +
+              "<span class=\"ep-pill\">" + epLabel + "</span>" +
+            "</div>" +
+            "<span class=\"quality-pill\">HD</span>" +
+          "</div>" +
+        "</a>";
+      }).join("");
+    }
+
+    function setHero(show) {
+      if (!show) return;
+      const watchUrl = "/watch.html?show=" + encodeURIComponent(show.show_slug) + "&s=" + show.first_season + "&e=" + show.first_episode;
+      document.getElementById("hero-title").textContent = show.show_title;
+      document.getElementById("hero-episodes").textContent = show.episode_count + " Episode" + (show.episode_count === 1 ? "" : "s");
+      const playBtn = document.getElementById("hero-play-btn");
+      playBtn.href = watchUrl;
+      playBtn.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M8 5v14l11-7z\"/></svg> Play S" + show.first_season + ":E" + show.first_episode;
+      document.getElementById("hero-meta").style.display = "flex";
+      document.getElementById("hero-actions").style.display = "block";
+    }
+
+    async function loadShows() {
+      const grid = document.getElementById("show-grid");
+      try {
+        const res = await fetch("/api/shows");
+        const data = await res.json();
+
+        if (!res.ok || !data.shows || data.shows.length === 0) {
+          document.getElementById("hero-title").textContent = "No Shows Yet";
+          grid.innerHTML = "<div class=\"status-msg\">No shows found in database.</div>";
+          return;
+        }
+
+        allShows = data.shows;
+        const featured = allShows[Math.floor(Math.random() * allShows.length)];
+        setHero(featured);
+        renderGrid(allShows);
+      } catch (err) {
+        document.getElementById("hero-title").textContent = "Stream";
+        grid.innerHTML = "<div class=\"status-msg\">Failed to load shows.</div>";
+      }
+    }
+
+    window.addEventListener("scroll", function () {
+      document.getElementById("navbar").classList.toggle("scrolled", window.scrollY > 20);
+    });
+
+    document.getElementById("search-input").addEventListener("input", function (e) {
+      const q = e.target.value.trim().toLowerCase();
+      const filtered = allShows.filter(function (s) {
+        return s.show_title.toLowerCase().includes(q);
+      });
+      renderGrid(filtered);
+    });
+
+    loadShows();
+  </script>
+</body>
+</html>
