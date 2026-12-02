@@ -2,7 +2,24 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Handle the D1 episode API route
+    // 1. Return all distinct shows in D1 for browse.html
+    if (url.pathname === "/api/shows") {
+      const { results: shows } = await env.DB.prepare(
+        `SELECT 
+           show_slug, 
+           show_title, 
+           COUNT(*) AS episode_count,
+           MIN(season_num) AS first_season,
+           MIN(episode_num) AS first_episode
+         FROM episodes 
+         GROUP BY show_slug, show_title 
+         ORDER BY show_title ASC`
+      ).all();
+
+      return Response.json({ shows });
+    }
+
+    // 2. Return a single episode + episode list for watch.html
     if (url.pathname === "/api/episode") {
       const show = url.searchParams.get("show");
       const season = Number(url.searchParams.get("season"));
@@ -31,7 +48,7 @@ export default {
       return Response.json({ current, episodes: allEpisodes });
     }
 
-    // Serve index.html, watch.html, cover-letter.html, career-goals.html, and style.css
+    // 3. Serve static HTML, CSS, and assets
     return env.ASSETS.fetch(request);
   },
 };
