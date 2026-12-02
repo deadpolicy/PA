@@ -85,6 +85,38 @@
       background: #000000 !important;
       z-index: 9999 !important;
       object-fit: contain;
+      cursor: none;
+    }
+    /* Hide WebKit/Android WebView native center overlay button if present */
+    video.tv-fullscreen::-webkit-media-controls,
+    video.tv-fullscreen::-webkit-media-controls-enclosure,
+    video.tv-fullscreen::-webkit-media-controls-overlay-play-button {
+      display: none !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* Clean Auto-Hiding TV Fullscreen HUD */
+    #tv-hud {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 15, 15, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      z-index: 10000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    #tv-hud.visible {
+      opacity: 1;
     }
 
     /* Episode Info & Controls Bar */
@@ -296,6 +328,8 @@
     </div>
   </section>
 
+  <div id="tv-hud"></div>
+
   <main class="details-container">
     <div class="now-playing-header">
       <div>
@@ -333,17 +367,52 @@
     const currentEpisode = Number(params.get("e") || 1);
 
     let allEpisodes = [];
+    let hudTimer = null;
+
+    function formatTime(sec) {
+      if (!isFinite(sec)) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60).toString().padStart(2, "0");
+      return m + ":" + s;
+    }
+
+    function showHud(text, persist) {
+      const hud = document.getElementById("tv-hud");
+      if (!hud) return;
+      hud.textContent = text;
+      hud.classList.add("visible");
+      clearTimeout(hudTimer);
+      if (!persist) {
+        hudTimer = setTimeout(function () {
+          hud.classList.remove("visible");
+        }, 2000);
+      }
+    }
+
+    function hideHud() {
+      const hud = document.getElementById("tv-hud");
+      if (!hud) return;
+      clearTimeout(hudTimer);
+      hud.classList.remove("visible");
+    }
 
     function toggleTvFullscreen() {
       const video = document.getElementById("video-player");
       const fsBtn = document.getElementById("fs-btn");
       if (!video) return;
 
-      video.classList.toggle("tv-fullscreen");
-      if (video.classList.contains("tv-fullscreen")) {
+      const entering = !video.classList.contains("tv-fullscreen");
+      if (entering) {
+        // Strip native browser controls so Android WebView doesn't freeze a pause icon in the center
+        video.removeAttribute("controls");
+        video.classList.add("tv-fullscreen");
         video.focus();
-      } else if (fsBtn) {
-        fsBtn.focus();
+        showHud("Fullscreen • Select: Pause/Play • Left/Right: ±15s • Back: Exit", false);
+      } else {
+        video.classList.remove("tv-fullscreen");
+        video.setAttribute("controls", "");
+        hideHud();
+        if (fsBtn) fsBtn.focus();
       }
     }
 
@@ -355,17 +424,26 @@
       if (e.key === "Escape" || e.key === "Backspace" || e.key === "Back") {
         e.preventDefault();
         video.classList.remove("tv-fullscreen");
+        video.setAttribute("controls", "");
+        hideHud();
         if (fsBtn) fsBtn.focus();
       } else if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        if (video.paused) video.play();
-        else video.pause();
+        if (video.paused) {
+          video.play();
+          showHud("▶ Playing (" + formatTime(video.currentTime) + " / " + formatTime(video.duration) + ")", false);
+        } else {
+          video.pause();
+          showHud("❚❚ Paused (" + formatTime(video.currentTime) + " / " + formatTime(video.duration) + ")", true);
+        }
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 15);
+        showHud("⏩ +15s (" + formatTime(video.currentTime) + " / " + formatTime(video.duration) + ")", video.paused);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         video.currentTime = Math.max(0, video.currentTime - 15);
+        showHud("⏪ -15s (" + formatTime(video.currentTime) + " / " + formatTime(video.duration) + ")", video.paused);
       }
     });
 
